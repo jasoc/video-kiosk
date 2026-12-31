@@ -386,35 +386,27 @@ physical — controls scale down when pressed, tiles and cells grow in, tile con
 rise, popovers/dialogs/toasts settle with a slight spring, library cards cascade in
 (`--i`, set by `renderLibrary()`), the drawer moves on the iOS sheet curve. Everything
 is switched off under `prefers-reduced-motion`. Keep new motion that short and that
-purposeful; no decorative loops (the themed start titles and the home's ghost mosaic
-with its beating logo are the exceptions — they run only while the home shows).
+purposeful; no decorative loops (the home's ghost mosaic
+with its beating logo is the exception — it runs only while the home shows).
 
-**Nine themes**, one per kind of shoot the studio shows off (the kiosk is a showcase
-of the studio's work before production), picked per device from the drawer header
+**Three themes** (the owner cut the other six: don't add new ones unasked), picked per device from the drawer header
 (palette button → `#themeBar`, `applyTheme()`, `localStorage["kiosk.theme"]`, applied by
 an inline script in `<head>` before the first paint). They all share the black:
 
 | Theme | For | Look | Type | Corners |
 |---|---|---|---|---|
 | `camera` (default, `:root`) | the darkroom itself | safelight red, **text red too** | IBM Plex Mono | 2–4 px |
-| `pellicola` | film, warm work | amber, paper text | Space Grotesk | 10–18 px |
 | `ghiaccio` | anything, quietly | cyan | Inter | 6–10 px |
 | `vetro` | professionals ("no theme") | Apple-style liquid glass: refraction (`#liquid` SVG displacement on small surfaces), gloss, specular gradient rim (`::before`), deep drop; floating drawer and tile-control islands; **adaptive**: each surface turns light/dark and takes the complementary accent of the footage under it | Geist, Geist Mono for figures and labels | 10–20 px |
-| `luci` | nude / erotic, as a luxury lingerie house: restraint | almost all black, one solid bordeaux only on what is "on", hairlines, no glow or gradient; ivory italic title with a short red stroke | Jost (thin spaced caps for tabs/labels), Playfair Display italic | square |
-| `lusso` | luxury: cigars, tailored suits, yachts | gold foil on tobacco/leather blacks, cognac glow, title as a cigar band (double rules, slow glint) | Cinzel (titles, tabs, labels), EB Garamond | near-square |
-| `galleria` | products, still life | black and white only, no colour | Archivo | square |
-| `retro` ("404") | the ignorant one | the 2004 desktop gone black and tacky: XP Royale Noir — glossy black title bars and taskbar, black candy buttons, Start-button-green selection, orange active-tab line, chrome WordArt title | Tahoma/Verdana (Noto Sans elsewhere), Libre Franklin italic | 3–6 px |
-| `rave` | hard techno (Bolgia-style) | industrial black/white, laser red, chrome fills, a laser across the panels, blackletter title that glitches and strobes | Archivo Narrow, UnifrakturCook | square |
 
-**The tokens.** Colours: `--panel*`, `--line*`, `--text*`, `--accent`, `--accent-2`,
+**The tokens.** Colours: `--panel*`, `--line*`, `--text*`, `--accent`,
 `--accent-ink`, `--accent-dim`, `--accent-soft`, `--accent-fill` (solid accent
 backgrounds — may be a gradient), `--surface` (floating surfaces — may be a gradient),
 `--scrim`. Type: `--font`, `--font-size`, `--font-display`, `--font-label`, `--font-mono`, `--tab-size`, `--label-*`
-(size, transform, spacing, style), `--font-title`, `--title-*` (size, weight, style,
-spacing, transform, color, fill, fill-size, anim). Shape: `--r-sm/md/lg`, `--r-btn` (buttons, tabs,
+(size, transform, spacing), `--font-title`, `--title-*` (size, weight,
+spacing, color). Shape: `--r-sm/md/lg`, `--r-btn` (buttons, tabs,
 chips — `999px` makes capsules). Effects: `--blur` (backdrop-filter of floating
-surfaces), `--sheen` (their box-shadow), `--sheen-sm` (controls), `--neon` (accented,
-active things), `--glow` (accented text). Every token has a neutral default in `:root`
+surfaces), `--sheen` (their box-shadow), `--sheen-sm` (controls), `--glow` (accented text). Every token has a neutral default in `:root`
 (shadows default to `0 0 #0000`, a shadow that draws nothing, so they can be combined in
 one `box-shadow` list); a theme sets only what it changes.
 

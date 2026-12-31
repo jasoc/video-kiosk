@@ -14,11 +14,8 @@ window.addEventListener("load", () => {
   initEditor();
   initPanel();
   initDrawerGestures();
-  // Themes that were merged or removed: move this device to their heir.
-  const heir = { atelier: "lusso", jetset: "lusso", festa: "camera", boudoir: "camera" };
-  const theme = document.documentElement.dataset.theme;
-  if (heir[theme]) applyTheme(heir[theme]);
-  else if (theme && currentTheme() === "camera") applyTheme("camera");
+  // A theme that no longer exists: this device goes back to the default.
+  if (document.documentElement.dataset.theme && currentTheme() === "camera") applyTheme("camera");
   document.addEventListener("input", e => { if (e.target.type === "range") paintRange(e.target); });
   syncGlass();
   updateUndoBtn();

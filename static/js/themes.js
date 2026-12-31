@@ -7,22 +7,10 @@
 const THEMES = [
   { id: "camera", name: "Camera oscura", font: '"IBM Plex Mono", monospace',
     colors: ["#ff3b2e", "#ffb0a6", "#44120e"] },
-  { id: "pellicola", name: "Pellicola", font: '"Space Grotesk", sans-serif',
-    colors: ["#ffad1f", "#f4ead6", "#3c3119"] },
-  { id: "ghiaccio", name: "Ghiaccio", font: '"Inter", sans-serif',
-    colors: ["#3fe0cf", "#e4f4f3", "#1e3a3f"] },
   { id: "vetro", name: "Vetro", font: '"Geist", sans-serif',
     colors: ["linear-gradient(145deg,#fff,#9fd6ff)", "rgba(255,255,255,.5)", "rgba(255,255,255,.2)"] },
-  { id: "luci", name: "Luci rosse", font: '"Playfair Display", serif',
-    colors: ["#9e0f28", "#f4ece9", "#1c0a0e"] },
-  { id: "lusso", name: "Lusso", font: '"Cinzel", serif',
-    colors: ["linear-gradient(135deg,#a8822f,#f3dc9f,#a8822f)", "#8a4b22", "#f2e6cf"] },
-  { id: "galleria", name: "Galleria", font: '"Archivo", sans-serif',
-    colors: ["#ffffff", "#9a9a9a", "#3a3a3a"] },
-  { id: "retro", name: "404", font: 'Tahoma, Verdana, "Noto Sans", sans-serif',
-    colors: ["linear-gradient(180deg,#8fdc4f,#2f8f12)", "linear-gradient(180deg,#3a3a3a,#0a0a0a)", "#f8b32c"] },
-  { id: "rave", name: "Rave", font: '"UnifrakturCook", serif',
-    colors: ["#ff1f1f", "linear-gradient(180deg,#fff,#6d6d6d)", "#000000"] },
+  { id: "ghiaccio", name: "Ghiaccio", font: '"Inter", sans-serif',
+    colors: ["#3fe0cf", "#e4f4f3", "#1e3a3f"] },
 ];
 
 // A theme saved on this device that no longer exists falls back to the default.

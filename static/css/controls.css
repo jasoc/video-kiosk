@@ -1,22 +1,3 @@
-/* ============ DROP SLOT ============ */
-/* preview of the new tile a dragged library entry would become */
-#drop-slot {
-  position: fixed;
-  z-index: 200;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  border: 2px solid var(--accent);
-  border-radius: var(--r-sm);
-  background: var(--accent-soft);
-  color: var(--accent);
-  font-size: 15px;
-  font-weight: 600;
-  pointer-events: none;
-  transition: left 0.15s, top 0.15s, width 0.15s, height 0.15s;
-}
-
 /* ============ DRAG GHOST ============ */
 #drag-ghost {
   position: fixed;
@@ -91,7 +72,7 @@
 .btn.primary { background: var(--accent-fill); color: var(--accent-ink); }
 .btn.primary:active { opacity: 0.85; }
 
-/* tile editor: settings + file list on the left, preview + cut on the right */
+/* portion editor: a big preview and its timeline */
 .ed {
   display: flex;
   flex-direction: column;
@@ -123,79 +104,8 @@
   color: var(--text);
 }
 .ed-body { display: flex; flex: 1; min-height: 0; }
-.ed-side {
-  flex: none;
-  display: flex;
-  flex-direction: column;
-  width: 330px;
-  min-height: 0;
-  border-right: 1px solid var(--line);
-}
-.ed-sec {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 12px;
-  border-bottom: 1px solid var(--line);
-}
 .ed-label { font-size: 13px; font-weight: 600; color: var(--text-2); }
 .ed-label span { font-weight: 400; color: var(--text-3); }
-.ed-scopes { display: flex; flex-wrap: wrap; gap: 6px; }
-.ed-scope {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  max-width: 100%;
-  min-height: 40px;
-  padding: 0 2px 0 10px;
-  border: 1px solid var(--line-strong);
-  border-radius: var(--r-sm);
-  background: var(--panel-2);
-}
-.ed-scope:not(:has(button)) { padding-right: 12px; }
-.ed-scope .material-icons-round { font-size: 18px; color: var(--text-3); }
-
-.ed-files { flex: 1; min-height: 0; border-bottom: none; padding-bottom: 0; }
-.ed-list {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  margin: 0 -6px;
-  padding-bottom: 8px;
-}
-.ed-row {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 52px;
-  padding: 4px 8px 4px 2px;
-  border-radius: var(--r-sm);
-  font-size: 14px;
-  cursor: pointer;
-}
-.ed-row:hover, .ed-row:active { background: var(--panel-2); }
-.ed-row.active { background: var(--accent-dim); color: var(--accent); }
-.ed-row .tree-action { color: var(--accent); }
-.ed-row.off .row-name { color: var(--text-3); text-decoration: line-through; }
-.ed-row.off .tree-action { color: var(--text-3); }
-.ed-row small {
-  display: block;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  font-size: 11.5px;
-  color: var(--text-3);
-  text-decoration: none;
-}
-.ed-cut {
-  flex: none;
-  padding: 3px 7px;
-  border-radius: var(--r-sm);
-  background: var(--accent-fill);
-  color: var(--accent-ink);
-  font-size: 11.5px;
-  font-weight: 600;
-}
 .ed-edit {
   flex: 1;
   min-width: 0;
@@ -223,14 +133,9 @@
 }
 .ed-edit .sb-hint { margin: 0; }
 
-@media (max-width: 760px) {
-  .ed-body { flex-direction: column-reverse; }
-  .ed-side { width: auto; height: 50%; border-right: none; border-top: 1px solid var(--line); }
-}
-
 /* ============ SLIDERS ============ */
 /* A thin track, filled with the accent up to the value (--fill, set by
-   paintRange() in js/tile.js), and a round thumb. */
+   paintRange() in js/core.js), and a round thumb. */
 input[type="range"] {
   -webkit-appearance: none;
   appearance: none;

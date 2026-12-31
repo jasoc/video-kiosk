@@ -27,7 +27,7 @@
   #topbar .tb-group { display: contents; }
   #topbar .tb-sep, #tb-logo { display: none; }
 
-  #canvas, #smart-stage { bottom: var(--bar-h); }
+  #smart-stage { bottom: var(--bar-h); }
   .pop { top: auto; bottom: calc(var(--bar-h) + 10px); transform-origin: bottom center; }
   #toast { bottom: calc(var(--bar-h) + 14px); }
 
@@ -45,5 +45,5 @@
   .sb-tab { padding: 0 12px; }
 
   .ed { width: 100vw; height: 100dvh; border: none; border-radius: 0; }
-  .tile-bar { padding: 0 30px; gap: 6px; }
+  .tile-bar { gap: 6px; }
 }

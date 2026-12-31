@@ -31,11 +31,6 @@ function submitPrompt() {
 // ---------------------------------------------------------------------
 //  Global controls
 // ---------------------------------------------------------------------
-function nextAll() {
-  if (Smart.active) { Smart.evolve(); return; }
-  for (const t of tiles.values()) t.advance();
-}
-
 function updatePauseBtn() {
   document.querySelector("#pauseBtn .material-icons-round").textContent =
     paused ? "play_arrow" : "pause";
@@ -44,8 +39,7 @@ function updatePauseBtn() {
 function togglePause() {
   paused = !paused;
   updatePauseBtn();
-  if (Smart.active) Smart.setPaused(paused);
-  for (const t of tiles.values()) t.setPaused(paused);
+  Regia.setPaused(paused);
 }
 
 function toggleFullscreen() {
@@ -74,7 +68,6 @@ function pokeTopbar() {
   hideT = setTimeout(() => {
     if (!document.getElementById("sidebar").classList.contains("open")) {
       document.getElementById("topbar").classList.add("hidden");
-      document.getElementById("layout-pop").classList.add("hidden");
     }
   }, 3500);
 }

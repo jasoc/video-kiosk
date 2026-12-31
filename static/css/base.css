@@ -402,13 +402,15 @@ button {
   font-weight: 600;
 }
 .lib-badge .material-icons-round { font-size: 15px; color: var(--accent); }
-.lib-thumb .lib-play {
+/* + (folders) and ▶ in the corner of a card */
+.lib-acts {
   position: absolute;
   right: 4px;
   bottom: 4px;
-  background: var(--scrim);
-  color: var(--text);
+  display: flex;
+  gap: 4px;
 }
+.lib-acts .tree-action { background: var(--scrim); color: var(--text); }
 .lib-name {
   overflow: hidden;
   text-overflow: ellipsis;

@@ -1,6 +1,6 @@
 "use strict";
 
-// Files were moved or deleted (outside the app) while a tile was playing.
+// Files were moved or deleted (outside the app) while a cell was playing.
 // Say so and reload the tree; playback recovers on its own with the next
 // clip.
 let troubleAt = 0;
@@ -14,7 +14,9 @@ function libraryTrouble() {
 // ---------------------------------------------------------------------
 //  Library: one folder at a time as a grid of cards with a preview frame
 //  (/thumb, built once on the server and cached). Tap a folder to open
-//  it, a video to play it; the bar above plays / mosaics the open folder.
+//  it, a video to add it to the regia (or long-press and drag it there);
+//  ▶ plays an entry on its own, + adds a folder. The bar above does the
+//  same for the open folder.
 // ---------------------------------------------------------------------
 let libTree = [];              // /tree data
 let navPath = "";              // folder shown in the grid ("" = root)
@@ -110,17 +112,20 @@ function libCard(n) {
     badge.className = "lib-badge";
     badge.innerHTML = `<span class="material-icons-round">folder</span>${countFiles(n)}`;
     thumb.append(badge);
-    const play = rowAction("play_arrow", "Riproduci", () => playScope(n.path));
-    play.classList.add("lib-play");
-    thumb.append(play);
   }
+  const acts = document.createElement("div");
+  acts.className = "lib-acts";
+  if (dir) acts.append(rowAction("add", "Aggiungi alla regia", () => Regia.add(n.path)));
+  acts.append(rowAction("play_arrow", dir ? "Riproduci solo questa cartella" : "Guarda solo questo video",
+                        () => Regia.playOnly(n.path)));
+  thumb.append(acts);
   const name = document.createElement("span");
   name.className = "lib-name";
   name.textContent = n.name;
   card.append(thumb, name);
   card.addEventListener("click", () => {
     if (card._dragged) { card._dragged = false; return; }
-    dir ? openFolder(n.path) : playScope(n.path);
+    dir ? openFolder(n.path) : Regia.add(n.path);
   });
   makeDraggable(card, n.path);
   return card;

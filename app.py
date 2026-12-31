@@ -1,7 +1,7 @@
 """Video Kiosk backend — routes only.
 
-The library scan lives in library.py, saved mosaics in mosaics.py and the
-low-res transcoder in proxy.py. The server never holds video bytes in
+The library scan lives in library.py, saved compositions in mosaics.py and
+the low-res transcoder in proxy.py. The server never holds video bytes in
 memory: /video streams straight from disk with Range support.
 """
 
@@ -11,13 +11,12 @@ import random
 
 from flask import Flask, jsonify, request, send_from_directory
 
-import analysis
 import library
 import mosaics
 import proxy
 
 app = Flask(__name__, static_folder="static", static_url_path="")
-app.config["MAX_CONTENT_LENGTH"] = 256 * 1024   # a mosaic is a few hundred bytes
+app.config["MAX_CONTENT_LENGTH"] = 256 * 1024   # a composition is a few hundred bytes
 app.logger.setLevel(logging.INFO)
 
 
@@ -44,7 +43,8 @@ def video(p):
 
 @app.route("/thumb/<path:p>")
 def thumb(p):
-    name = proxy.thumb(p)
+    t = request.args.get("t", type=float)
+    name = proxy.thumb(p, None if t is None or t < 0 else t)
     if not name:
         return jsonify({"error": "no thumbnail"}), 404
     return send_from_directory(proxy.THUMB_DIR, name, max_age=7 * 86400)
@@ -52,12 +52,15 @@ def thumb(p):
 
 @app.route("/random")
 def random_clip():
-    # A tile can mix several scopes (repeated `target`) and leave single
-    # files out (repeated `skip`). Pick a scope first, then a file in it,
-    # so a small folder isn't drowned by a big one.
+    # The regia asks for one clip of a source: `target` is "" (the whole
+    # library), a folder or a file; `skip` leaves out files already on
+    # screen. Several targets: pick a target first, then a file in it, so
+    # a small folder isn't drowned by a big one. `from`/`to` limit the
+    # clip to a portion of the file; `duration` <= 0 means the whole
+    # portion (a clip played in full).
     targets = [t.strip("/") for t in request.args.getlist("target")] or [""]
     skip = set(request.args.getlist("skip"))
-    clip_len = max(1.0, float(request.args.get("duration", 20)))
+    clip_len = request.args.get("duration", 20, type=float)
 
     videos = library.all_videos()
     if skip:
@@ -72,57 +75,24 @@ def random_clip():
         # The library changed under our feet (files moved outside the app).
         library.invalidate()
         return jsonify({"error": "stale"}), 404
-    dur = library.probe(abs_path)["dur"]
-    if dur <= clip_len:
-        start, length = 0.0, dur
+    meta = library.probe(abs_path)
+    dur = meta["dur"]
+    lo = min(max(0.0, request.args.get("from", 0.0, type=float)), dur)
+    hi = min(max(lo, request.args.get("to", dur, type=float)), dur)
+    if hi - lo < 1:
+        lo, hi = 0.0, dur
+    if clip_len <= 0 or hi - lo <= clip_len:
+        start, length = lo, hi - lo
     else:
-        start = random.uniform(0, dur - clip_len)
+        start = random.uniform(lo, hi - clip_len)
         length = clip_len
 
     return jsonify({"file": rel, "start": round(start, 2),
-                    "length": round(length, 2), "dur": round(dur, 2)})
+                    "length": round(length, 2), "dur": round(dur, 2),
+                    "w": meta["width"], "h": meta["height"]})
 
 
-# --- regia: video analysis -------------------------------------------
-def _targets():
-    return [t.strip("/") for t in request.args.getlist("target")]
-
-
-@app.get("/analysis")
-def analysis_status():
-    return jsonify(analysis.status(_targets()))
-
-
-@app.post("/analysis/queue")
-def analysis_queue():
-    d = request.get_json(silent=True) or {}
-    targets = [str(t).strip("/") for t in d.get("targets") or [] if isinstance(t, str)]
-    return jsonify({"queued": analysis.enqueue(targets)})
-
-
-@app.post("/analysis/pause")
-def analysis_pause():
-    d = request.get_json(silent=True) or {}
-    analysis.set_paused(d.get("paused"))
-    return jsonify({"ok": True})
-
-
-@app.post("/analysis/speed")
-def analysis_speed():
-    d = request.get_json(silent=True) or {}
-    try:
-        analysis.set_speed(d.get("speed"))
-    except ValueError as e:
-        return jsonify({"error": str(e)}), 400
-    return jsonify({"ok": True})
-
-
-@app.get("/smart/pool")
-def smart_pool():
-    return jsonify(analysis.pool(_targets() or [""], set(request.args.getlist("skip"))))
-
-
-# --- saved mosaics ----------------------------------------------------
+# --- saved compositions ----------------------------------------------
 @app.get("/mosaics")
 def mosaic_list():
     return jsonify(mosaics.list_all())

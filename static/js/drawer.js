@@ -42,7 +42,7 @@ function initDrawerGestures() {
       const open = v > 0.45 ? true : v < -0.45 ? false : g.off > -g.w / 2;
       reset();
       sb.classList.toggle("open", open);
-      if (open) refreshMosaics();
+      if (open) { refreshSaved(); renderPanel(); }
       swiped = Date.now();
     }
     g = null;

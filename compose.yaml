@@ -5,7 +5,7 @@ services:
     container_name: video-kiosk
     restart: unless-stopped
     ports:
-      - "${PORT}:8080"
+      - "0.0.0.0:${PORT}:8080"
     volumes:
       - ./:/app
       - ${VIDEO_DIR}:/app/videos

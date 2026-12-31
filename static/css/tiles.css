@@ -1,77 +1,6 @@
-/* ============ CANVAS / GRID ============ */
-#canvas {
-  position: fixed;
-  inset: 0;
-  background: var(--bg);
-}
-.grid-stack { height: 100% !important; }
-
-.grid-stack-item-content {
-  position: relative;
-  overflow: hidden;
-  border-radius: var(--r-sm);
-  background: var(--panel);
-}
-.grid-stack-item-content video {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;          /* JS overrides per tile zoom mode */
-  transform-origin: center;
-  opacity: 0;
-  transition: opacity 0.35s ease;
-}
-.grid-stack-item-content video.front { opacity: 1; }
-
-/* tiles are moved and resized by our own pointer code */
-.grid-stack-item { touch-action: none; }
-.grid-stack-item.lifting { opacity: 0.45; }
-
-/* resize corners (ours, not GridStack's): shown with the tile overlay */
-.tile-resize {
-  position: absolute;
-  z-index: 30;
-  width: 48px;
-  height: 48px;
-  display: none;
-  touch-action: none;
-}
-.grid-stack-item.active > .tile-resize { display: block; }
-.tile-resize::after {
-  content: "";
-  position: absolute;
-  width: 14px;
-  height: 14px;
-  border: 0 solid var(--text);
-}
-.tile-resize.nw { left: 0; top: 0; cursor: nw-resize; }
-.tile-resize.ne { right: 0; top: 0; cursor: ne-resize; }
-.tile-resize.sw { left: 0; bottom: 0; cursor: sw-resize; }
-.tile-resize.se { right: 0; bottom: 0; cursor: se-resize; }
-.tile-resize::after { width: 18px; height: 18px; }
-.tile-resize.nw::after { left: 9px; top: 9px; border-left-width: 4px; border-top-width: 4px; }
-.tile-resize.ne::after { right: 9px; top: 9px; border-right-width: 4px; border-top-width: 4px; }
-.tile-resize.sw::after { left: 9px; bottom: 9px; border-left-width: 4px; border-bottom-width: 4px; }
-.tile-resize.se::after { right: 9px; bottom: 9px; border-right-width: 4px; border-bottom-width: 4px; }
-
-/* tile under a dragged library entry: dropping mixes it in */
-.grid-stack-item.drop-target > .grid-stack-item-content::after {
-  content: "Mescola";
-  position: absolute;
-  inset: 0;
-  z-index: 40;
-  display: grid;
-  place-items: center;
-  border: 2px solid var(--accent);
-  border-radius: inherit;
-  background: rgba(0, 0, 0, 0.6);
-  color: var(--accent);
-  font-size: 15px;
-  font-weight: 600;
-}
-
-/* ============ TILE OVERLAY ============ */
+/* ============ CELL CONTROLS ============ */
+/* The bands and buttons a cell of the regia shows when tapped (its player
+   is in player.css), and the timeline of the portion editor. */
 /* a solid band at the bottom: title, timeline, controls */
 .tile-overlay {
   position: absolute;
@@ -89,35 +18,6 @@
 }
 .tile-overlay.visible { opacity: 1; transform: none; pointer-events: auto; }
 
-.tile-title {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-}
-/* scope chip: tap it to open the tile editor */
-.tile-scope {
-  flex: none;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  max-width: 60%;
-  height: var(--hit);
-  padding: 0 14px;
-  border: 1px solid var(--line-strong);
-  border-radius: var(--r-sm);
-  background: var(--panel-2);
-  color: var(--accent);
-  font-size: 14px;
-  font-weight: 600;
-}
-.tile-scope span:last-child {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.tile-scope .material-icons-round { font-size: 20px; }
-.tile-scope:active { background: var(--panel-3); }
 .tile-file {
   min-width: 0;
   overflow: hidden;
@@ -127,9 +27,7 @@
   color: var(--text);
 }
 
-/* side padding keeps the bottom buttons clear of the resize corners */
-.tile-bar { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 0 40px; }
-.tile-spacer { flex: 1; }
+.tile-bar { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; justify-content: space-between; }
 
 .tile-btn {
   flex: none;
@@ -146,22 +44,7 @@
 .tile-btn:hover, .tile-btn:active { background: var(--panel-3); }
 .tile-btn.on { color: var(--accent); border-color: var(--accent); }
 
-.tile-pill {
-  flex: none;
-  height: var(--tile-hit);
-  min-width: 68px;
-  padding: 0 14px;
-  border: 1px solid var(--line);
-  border-radius: var(--r-sm);
-  background: var(--panel-2);
-  color: var(--text);
-  font-size: 16px;
-  font-weight: 600;
-}
-.tile-pill:hover, .tile-pill:active { background: var(--panel-3); }
-
-/* timeline: playhead + cut handles, in tiles and in the tile editor */
-.tile-tl { display: flex; align-items: center; gap: 8px; }
+/* timeline of the portion editor: playhead + portion handles */
 .tl-track {
   position: relative;
   flex: 1;
@@ -208,51 +91,85 @@
   white-space: nowrap;
 }
 
-/* clip duration panel */
-.tile-durs {
-  position: absolute;
-  left: 50%;
-  bottom: 8px;
-  transform: translateX(-50%);
-  z-index: 25;
-  display: none;
-  flex-direction: column;
-  gap: 10px;
-  padding: 12px;
-  background: var(--panel);
-  border: 1px solid var(--line-strong);
-  border-radius: var(--r-md);
+/* --- the cell's two bands: what plays on top, player + actions below --- */
+.tile-overlay.cell-top {
+  inset: 0 0 auto 0;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  transform: translateY(-10px);
 }
-.tile-durs.visible { display: flex; }
-.tile-durs-title { font-size: 13px; font-weight: 600; color: var(--text-2); }
-.tile-durs-grid {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 6px;
-}
-.dur-opt {
+.tile-overlay.cell-top.visible { transform: none; }
+.cell-top .material-icons-round { flex: none; font-size: 18px; color: var(--accent); }
+.cell-top .tile-file { font-size: 14px; font-weight: 600; }
+.tile-file small { margin-left: 6px; font-size: 12px; font-weight: 400; color: var(--text-2); }
+.cell-bottom { gap: 4px; padding: 6px 10px 10px; }
+.cell-group { display: flex; align-items: center; gap: 4px; }
+.cell-group.actions { margin-left: auto; }
+/* icon buttons: no box until pressed or on */
+.tile-btn.cell-btn {
+  width: var(--hit);
   height: var(--hit);
-  min-width: 52px;
-  border-radius: var(--r-sm);
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--text-2);
-  background: var(--panel-2);
+  border-color: transparent;
+  background: none;
 }
-.dur-opt:hover, .dur-opt:active { background: var(--panel-3); color: var(--text); }
-.dur-opt.active { background: var(--accent-fill); color: var(--accent-ink); }
+.tile-btn.cell-btn .material-icons-round { font-size: 26px; }
+.tile-btn.cell-btn:hover, .tile-btn.cell-btn:active { background: var(--panel-3); }
+.tile-btn.cell-btn.on { color: var(--accent); border-color: var(--accent); background: var(--accent-dim); }
+/* small cells: smaller controls, so they still fit */
+.sm-cell.small .tile-btn.cell-btn { width: 40px; height: 40px; }
+.sm-cell.small .tile-btn.cell-btn .material-icons-round { font-size: 22px; }
+.sm-cell.small .cell-bottom { padding: 4px 6px 6px; }
 
-.tile-spinner {
+/* --- resize corners: every cell, with its controls (not in a solo) --- */
+.sm-cell .tile-resize {
   position: absolute;
-  inset: 0;
-  z-index: 10;
+  z-index: 30;
   display: none;
-  place-items: center;
-  color: var(--text-3);
+  width: 48px;
+  height: 48px;
+  touch-action: none;
 }
-.tile-spinner.visible { display: grid; }
-.tile-spinner .material-icons-round {
-  font-size: 30px;
-  animation: spin 1.2s linear infinite;
+.sm-cell.ui > .tile-resize { display: block; }
+#smart-stage.solo .tile-resize { display: none !important; }
+.tile-resize::after {
+  content: "";
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  border: 0 solid var(--accent);
 }
-@keyframes spin { to { transform: rotate(360deg); } }
+.tile-resize.nw { left: 0; top: 0; cursor: nw-resize; }
+.tile-resize.ne { right: 0; top: 0; cursor: ne-resize; }
+.tile-resize.sw { left: 0; bottom: 0; cursor: sw-resize; }
+.tile-resize.se { right: 0; bottom: 0; cursor: se-resize; }
+.tile-resize.nw::after { left: 8px; top: 8px; border-left-width: 4px; border-top-width: 4px; }
+.tile-resize.ne::after { right: 8px; top: 8px; border-right-width: 4px; border-top-width: 4px; }
+.tile-resize.sw::after { left: 8px; bottom: 8px; border-left-width: 4px; border-bottom-width: 4px; }
+.tile-resize.se::after { right: 8px; bottom: 8px; border-right-width: 4px; border-bottom-width: 4px; }
+/* the bands make room for the corners */
+.sm-cell .cell-top { padding-left: 52px; padding-right: 52px; }
+.sm-cell .cell-bottom .tile-bar { padding: 0 40px; }
+.sm-cell.small .cell-bottom .tile-bar { padding: 0 30px; }
+/* while resized it follows the finger, on top of the others */
+.sm-cell.resizing { transition: none; z-index: 5; outline: 2px solid var(--accent); outline-offset: -2px; }
+/* moved by hand: under the finger, over the others making room for it */
+.sm-cell { touch-action: none; }
+.sm-cell.moving {
+  z-index: 6;
+  transition: none;
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+  opacity: 0.85;
+  cursor: grabbing;
+}
+#move-slot {
+  position: absolute;
+  z-index: 4;
+  border: 2px dashed var(--accent);
+  border-radius: var(--r-sm);
+  background: var(--accent-dim);
+  pointer-events: none;
+  transition: left 0.25s ease, top 0.25s ease, width 0.25s ease, height 0.25s ease;
+}

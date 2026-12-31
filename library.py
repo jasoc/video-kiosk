@@ -69,7 +69,7 @@ def in_scope(videos, target):
 
 def file_key(path):
     """Stable cache key of a file, on size+mtime so edits invalidate it.
-    Proxies, thumbnails and analyses are all named after it."""
+    Proxies and thumbnails are named after it."""
     try:
         st = os.stat(path)
     except OSError:
@@ -87,7 +87,8 @@ def is_video(rel):
 
 
 def probe(path):
-    """Duration and pixel size of a video, from ffprobe (cached)."""
+    """Duration and displayed pixel size of a video, from ffprobe (cached).
+    A phone clip stored rotated by 90° is reported the way it is shown."""
     key = (path, _mtime(path))
     with _meta_lock:
         if key in _meta_cache:
@@ -96,15 +97,23 @@ def probe(path):
     try:
         out = subprocess.check_output(
             ["ffprobe", "-v", "error", "-select_streams", "v:0",
-             "-show_entries", "stream=width,height:format=duration",
+             "-show_entries", "stream=width,height:stream_tags=rotate:"
+             "stream_side_data=rotation:format=duration",
              "-of", "json", path],
-            stderr=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL, timeout=30,
         )
         info = json.loads(out)
         meta["dur"] = float(info["format"]["duration"])
         stream = (info.get("streams") or [{}])[0]
-        meta["width"] = int(stream.get("width") or 0)
-        meta["height"] = int(stream.get("height") or 0)
+        rot = 0
+        for sd in stream.get("side_data_list") or []:
+            if "rotation" in sd:
+                rot = int(sd["rotation"])
+        rot = int((stream.get("tags") or {}).get("rotate", rot))
+        w, h = int(stream.get("width") or 0), int(stream.get("height") or 0)
+        if abs(rot) % 180 == 90:
+            w, h = h, w
+        meta["width"], meta["height"] = w, h
     except Exception as e:
         log.error("ffprobe failed for %s: %s", path, e)
     with _meta_lock:

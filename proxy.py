@@ -55,15 +55,16 @@ def low_res(rel):
     return None
 
 
-def thumb(rel):
-    """Thumbnail file name for `rel`, built on first request, or None."""
+def thumb(rel, at=None):
+    """Thumbnail file name for `rel`, built on first request, or None.
+    `at`: the second to grab (whole seconds), default 10% in."""
     if not library.is_video(rel):
         return None
     src = library.abspath(rel)
     key = library.file_key(src)
     if key is None:
         return None
-    name = key + ".jpg"
+    name = key + (".jpg" if at is None else f"-t{int(at)}.jpg")
     path = os.path.join(THUMB_DIR, name)
     if os.path.isfile(path):
         return name
@@ -73,7 +74,8 @@ def thumb(rel):
         tmp = path + ".part.jpg"
         try:
             os.makedirs(THUMB_DIR, exist_ok=True)
-            at = library.probe(src)["dur"] * 0.1   # skip black intros
+            dur = library.probe(src)["dur"]
+            at = dur * 0.1 if at is None else min(int(at), max(0.0, dur - 0.5))
             subprocess.run(
                 ["ffmpeg", "-v", "error", "-y", "-ss", f"{at:.2f}", "-i", src,
                  "-frames:v", "1", "-vf", f"scale={THUMB_WIDTH}:-2", "-q:v", "5", tmp],

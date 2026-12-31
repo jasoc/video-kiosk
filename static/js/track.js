@@ -1,14 +1,14 @@
 "use strict";
 
 // ---------------------------------------------------------------------
-//  Track: a timeline bar with a playhead and two range handles. Used by
-//  every tile's overlay and by the tile editor. Pure UI: it owns no
-//  video, it reports what the finger does through callbacks.
+//  Track: the timeline of the portion editor, a bar with a playhead and
+//  two range handles. Pure UI: it owns no video, it reports what the
+//  finger does through callbacks.
 // ---------------------------------------------------------------------
 const MIN_RANGE = 1;           // shortest selectable range, seconds
 
 class Track {
-  constructor({ seekable = () => true, onStart, onPreview, onSeek, onRange }) {
+  constructor({ onPreview, onSeek, onRange }) {
     this.el = document.createElement("div");
     this.el.className = "tl-track";
     this.el.innerHTML =
@@ -34,10 +34,8 @@ class Track {
       const da = Math.abs(e.clientX - px(a)), db = Math.abs(e.clientX - px(b));
       let kind = null;
       if (Math.min(da, db) < 24) kind = da < db || (da === db && e.clientX < px(a)) ? 0 : 1;
-      if (kind === null && !seekable()) return;
       this.drag = { kind, t: this.now, range: kind === null ? null : [a, b] };
       try { this.el.setPointerCapture(e.pointerId); } catch (err) {}
-      onStart?.();
       move(e);
     });
     const move = e => {

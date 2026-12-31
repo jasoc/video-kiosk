@@ -1,0 +1,144 @@
+/* ============ CELL PLAYER ============ */
+/* The player of a cell (js/player.js). The media-* elements come from
+   Video.js without any look of their own: they expose their state as data
+   attributes and custom properties, everything visible is here. */
+video-player { display: contents; }
+
+/* centre: play, and a step either side */
+.cp-center {
+  position: absolute;
+  inset: 0;
+  z-index: 15;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  opacity: 0;
+  transform: scale(0.9);
+  pointer-events: none;
+  transition: opacity 0.18s, transform 0.3s cubic-bezier(0.2, 0.9, 0.3, 1.15);
+}
+.sm-cell.ui .cp-center { opacity: 1; transform: none; }
+.sm-cell.ui .cp-btn { pointer-events: auto; }
+.cp-btn {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: var(--tile-hit);
+  height: var(--tile-hit);
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.55);
+  color: #fff;
+  cursor: pointer;
+  transition: transform 0.14s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+}
+.cp-btn:active { transform: scale(0.9); }
+.cp-btn .material-icons-round { font-size: 30px; }
+.cp-btn.big { width: 80px; height: 80px; background: var(--accent-fill); color: var(--accent-ink); }
+.cp-btn.big .material-icons-round { font-size: 48px; }
+/* ±10 s only where there is a timeline; "next" only for random clips, with
+   an empty twin on the left so that play stays in the middle */
+.sm-cell:not(.is-full) media-seek-button { display: none; }
+.sm-cell.is-full .cp-next { display: none; }
+.sm-cell:not(.is-full) .cp-center::before { content: ""; width: var(--tile-hit); }
+
+/* one icon per state */
+media-play-button:not([data-paused]) .i-play,
+media-play-button[data-paused] .i-pause,
+media-mute-button:not([data-muted]) .i-off,
+media-mute-button[data-muted] .i-on { display: none; }
+
+/* waiting for data */
+.cp-wait {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: 14;
+  width: 104px;
+  height: 104px;
+  margin: -52px 0 0 -52px;
+  border: 3px solid transparent;
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  opacity: 0;
+  pointer-events: none;
+}
+.cp-wait[data-visible] { opacity: 1; animation: cp-spin 0.9s linear infinite; }
+@keyframes cp-spin { to { transform: rotate(1turn); } }
+
+/* sliders: the whole height is the target, the bar grows under the finger */
+.cp-slider {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 36px;
+  cursor: pointer;
+  touch-action: none;
+}
+.sm-cell:not(.is-full) .cp-time { display: none; }
+.cp-time { margin: 0 44px; }
+.cp-volume { width: 96px; margin: 0 10px 0 4px; }
+.cp-track {
+  position: relative;
+  flex: 1;
+  height: 5px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--panel-3);
+  transition: height 0.15s;
+}
+.cp-slider[data-interactive] .cp-track { height: 9px; }
+.cp-buffer, .cp-fill, .cp-range { position: absolute; left: 0; top: 0; bottom: 0; }
+.cp-buffer { width: var(--media-slider-buffer); background: var(--text-3); opacity: 0.6; }
+.cp-range { background: var(--accent); opacity: 0.35; }
+.cp-fill { width: var(--media-slider-fill); background: var(--accent-fill); }
+.cp-thumb {
+  position: absolute;
+  left: var(--media-slider-fill);
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--text);
+  transform: translateX(-50%);
+  transition: transform 0.15s;
+}
+.cp-slider[data-dragging] .cp-thumb { left: var(--media-slider-pointer); transform: translateX(-50%) scale(1.35); }
+.cp-slider[data-dragging] .cp-fill { width: var(--media-slider-pointer); }
+/* the time under the finger */
+.cp-tip {
+  position: absolute;
+  left: var(--media-slider-pointer);
+  bottom: 100%;
+  padding: 4px 10px;
+  border-radius: var(--r-sm);
+  background: var(--accent-fill);
+  color: var(--accent-ink);
+  font-family: var(--font-mono);
+  font-size: 15px;
+  font-weight: 600;
+  transform: translateX(-50%);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.15s;
+}
+.cp-slider[data-dragging] .cp-tip { opacity: 1; }
+.cp-clock {
+  padding-left: 6px;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-2);
+  white-space: nowrap;
+}
+.sm-cell:not(.is-full) .cp-clock { display: none; }
+
+/* small cells keep the essentials */
+.sm-cell.small .cp-volume { display: none; }
+.sm-cell.small .cp-center { gap: 10px; }
+.sm-cell.small .cp-btn { width: var(--hit); height: var(--hit); }
+.sm-cell.small .cp-btn .material-icons-round { font-size: 24px; }
+.sm-cell.small .cp-btn.big { width: 56px; height: 56px; }
+.sm-cell.small .cp-btn.big .material-icons-round { font-size: 34px; }
+.sm-cell.small:not(.is-full) .cp-center::before { width: var(--hit); }
+.sm-cell.small .cp-time { height: 28px; }
+.sm-cell.tiny .cp-clock, .sm-cell.tiny .cell-top, .sm-cell.tiny media-seek-button { display: none; }

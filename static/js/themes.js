@@ -170,9 +170,8 @@ function renderThemeBar() {
 function showTab(id) {
   for (const t of document.querySelectorAll(".sb-tab"))
     t.classList.toggle("active", t.dataset.tab === id);
-  document.getElementById("tab-lib").classList.toggle("hidden", id !== "lib");
-  document.getElementById("tab-mos").classList.toggle("hidden", id !== "mos");
-  document.getElementById("tab-smart").classList.toggle("hidden", id !== "smart");
-  if (id === "mos") refreshMosaics();
-  if (id === "smart") Smart.pollStatus();
+  for (const tab of ["lib", "regia", "saved"])
+    document.getElementById("tab-" + tab).classList.toggle("hidden", id !== tab);
+  if (id === "saved") refreshSaved();
+  if (id === "regia") renderPanel();
 }

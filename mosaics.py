@@ -1,6 +1,9 @@
-"""Saved mosaics, shared by every client: one JSON file per mosaic.
+"""Saved compositions of the regia, shared by every client: one JSON file
+each.
 
-They live under DATA_DIR/mosaics (a Docker volume), never in a database.
+They live under DATA_DIR/mosaics (a Docker volume, the name is historic),
+never in a database. Files written by older versions (tile mosaics, the
+first regia) are listed as they are; the client converts them on load.
 Writes go to a temp file first and are swapped in with os.replace(), so a
 reader never sees half a file. Two clients editing the same mosaic at the
 same time: the last write wins, which is fine for a kiosk.
@@ -19,7 +22,6 @@ log = logging.getLogger(__name__)
 
 DATA_DIR = os.path.abspath(os.environ.get("DATA_DIR", "/app/data"))
 MOSAIC_DIR = os.path.join(DATA_DIR, "mosaics")
-MAX_TILES = 6
 
 # Ids become file names: keep them to a boring alphabet.
 _ID = re.compile(r"^[A-Za-z0-9_-]{1,40}$")
@@ -27,7 +29,7 @@ _ID = re.compile(r"^[A-Za-z0-9_-]{1,40}$")
 
 def _path(mid):
     if not _ID.match(mid or ""):
-        raise ValueError("Mosaico non valido")
+        raise ValueError("Composizione non valida")
     return os.path.join(MOSAIC_DIR, mid + ".json")
 
 
@@ -51,19 +53,16 @@ def list_all():
 
 def save(mid, data):
     path = _path(mid)
-    if not isinstance(data, dict) or not isinstance(data.get("tiles"), list):
-        raise ValueError("Mosaico non valido")
+    if not isinstance(data, dict) or not isinstance(data.get("regia"), dict) \
+            or not isinstance(data["regia"].get("clips"), list):
+        raise ValueError("Composizione non valida")
     m = {
         "id": mid,
-        "name": str(data.get("name") or "Mosaico")[:60],
-        "preset": str(data.get("preset") or "auto"),
+        "kind": "regia",
+        "name": str(data.get("name") or "Composizione")[:60],
         "created": data.get("created") or int(time.time() * 1000),
-        "tiles": [t for t in data["tiles"] if isinstance(t, dict)][:MAX_TILES],
+        "regia": data["regia"],
     }
-    # A saved regia keeps its sources and knobs, not tiles.
-    if data.get("kind") == "smart" and isinstance(data.get("smart"), dict):
-        m["kind"] = "smart"
-        m["smart"] = data["smart"]
     os.makedirs(MOSAIC_DIR, exist_ok=True)
     fd, tmp = tempfile.mkstemp(dir=MOSAIC_DIR, suffix=".tmp")
     try:

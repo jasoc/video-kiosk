@@ -11,26 +11,21 @@
     try { const t = localStorage.getItem("kiosk.theme"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
   </script>
   <link href="https://fonts.googleapis.com/icon?family=Material+Icons+Round" rel="stylesheet">
-  <link href="https://cdn.jsdelivr.net/npm/gridstack@10.3.1/dist/gridstack.min.css" rel="stylesheet">
   <link rel="stylesheet" href="css/themes.css">
   <link rel="stylesheet" href="css/base.css">
   <link rel="stylesheet" href="css/tiles.css">
+  <link rel="stylesheet" href="css/player.css">
   <link rel="stylesheet" href="css/regia.css">
   <link rel="stylesheet" href="css/controls.css">
   <link rel="stylesheet" href="css/effects.css">
   <link rel="stylesheet" href="css/motion.css">
   <link rel="stylesheet" href="css/phone.css">
-  <script src="https://cdn.jsdelivr.net/npm/gridstack@10.3.1/dist/gridstack-all.min.js"></script>
   <!-- Classic scripts sharing one global scope, in dependency order
        (CLAUDE.md, section 2). main.js starts everything on load. -->
   <script src="js/core.js" defer></script>
-  <script src="js/layouts.js" defer></script>
   <script src="js/crop.js" defer></script>
   <script src="js/track.js" defer></script>
-  <script src="js/tile.js" defer></script>
-  <script src="js/grid.js" defer></script>
-  <script src="js/undo.js" defer></script>
-  <script src="js/mosaics.js" defer></script>
+  <script src="js/saved.js" defer></script>
   <script src="js/controls.js" defer></script>
   <script src="js/editor.js" defer></script>
   <script src="js/home.js" defer></script>
@@ -38,8 +33,12 @@
   <script src="js/drawer.js" defer></script>
   <script src="js/library.js" defer></script>
   <script src="js/drag.js" defer></script>
+  <script src="js/undo.js" defer></script>
+  <script src="vendor/videojs.js" defer></script>
+  <script src="js/player.js" defer></script>
   <script src="js/regia-plan.js" defer></script>
   <script src="js/regia.js" defer></script>
+  <script src="js/panel.js" defer></script>
   <script src="js/main.js" defer></script>
 </head>
 <body>
@@ -69,30 +68,31 @@
       <svg class="logo start-logo" viewBox="0 0 32 32" aria-hidden="true"><use href="#logo"/></svg>
       <h1>Video Kiosk</h1>
       <div class="home-actions">
-        <button id="homePlay" class="btn primary home-play">
-          <span class="material-icons-round">play_arrow</span>Riproduci tutto
+        <button id="homeResume" class="btn primary home-play hidden">
+          <span class="material-icons-round">play_arrow</span>Riprendi la regia<span class="mosaic-count" id="homeResumeCount"></span>
         </button>
-        <button id="homeMosaic" class="btn ghost"><span class="material-icons-round">auto_awesome_mosaic</span>Mosaico casuale</button>
+        <button id="homePlay" class="btn primary home-play">
+          <span class="material-icons-round">auto_awesome</span>Riproduci tutto
+        </button>
         <button id="homeLib" class="btn ghost"><span class="material-icons-round">video_library</span>Libreria</button>
-        <button id="homeSmart" class="btn ghost"><span class="material-icons-round">auto_awesome</span>Regia</button>
         <button id="homeFull" class="btn ghost" title="Schermo intero"><span class="material-icons-round">fullscreen</span></button>
       </div>
-      <section class="home-sec hidden" id="homeMosaicsSec">
-        <h2 class="sb-section-h">Mosaici e regie</h2>
-        <div class="home-row" id="homeMosaics"></div>
+      <section class="home-sec hidden" id="homeSavedSec">
+        <h2 class="sb-section-h">Composizioni</h2>
+        <div class="home-row" id="homeSaved"></div>
       </section>
       <section class="home-sec">
         <h2 class="sb-section-h">Tema</h2>
         <div class="home-row" id="homeThemes"></div>
       </section>
-      <span class="start-sub" id="homeStats">Tieni premuto un elemento della libreria e trascinalo per comporre un mosaico</span>
+      <span class="start-sub" id="homeStats">Tieni premuto un video della libreria e trascinalo sulla regia</span>
     </div>
   </div>
 
   <!-- Top bar -->
   <header id="topbar">
     <div class="tb-group">
-      <button id="menuBtn" class="tb-btn" title="Libreria">
+      <button id="menuBtn" class="tb-btn" title="Libreria e regia">
         <span class="material-icons-round">menu</span>
       </button>
       <span id="tb-logo" title="Video Kiosk"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><use href="#logo"/></svg></span>
@@ -102,37 +102,34 @@
       <button id="undoBtn" class="tb-btn" title="Annulla l'ultima modifica">
         <span class="material-icons-round">undo</span>
       </button>
+      <button id="saveBtn" class="tb-btn" title="Salva la composizione">
+        <span class="material-icons-round">bookmark_add</span>
+      </button>
     </div>
     <div class="tb-sep"></div>
     <div class="tb-group">
-      <button id="layoutBtn" class="tb-btn" title="Layout">
-        <span class="material-icons-round">dashboard</span>
-      </button>
       <button id="pauseBtn" class="tb-btn" title="Pausa">
         <span class="material-icons-round">pause</span>
       </button>
-      <button id="nextBtn" class="tb-btn" title="Prossima clip">
+      <button id="nextBtn" class="tb-btn" title="Cambia ora">
         <span class="material-icons-round">skip_next</span>
-      </button>
-      <button id="audioBtn" class="tb-btn" title="Audio del mosaico">
-        <span class="material-icons-round">volume_off</span>
       </button>
       <button id="fullscreenBtn" class="tb-btn" title="Schermo intero">
         <span class="material-icons-round">fullscreen</span>
       </button>
+      <button id="homeBtn" class="tb-btn" title="Ferma e torna all'inizio">
+        <span class="material-icons-round">home</span>
+      </button>
     </div>
   </header>
 
-  <!-- Layout presets popover -->
-  <div id="layout-pop" class="pop hidden"></div>
-
-  <!-- Drawer: library (folder grid with previews) and saved mosaics -->
+  <!-- Drawer: library (folder grid with previews), the regia, saved compositions -->
   <aside id="sidebar">
     <header class="sb-header">
       <div class="sb-tabs" role="tablist">
         <button class="sb-tab active" data-tab="lib">Libreria</button>
-        <button class="sb-tab" data-tab="mos">Mosaici</button>
-        <button class="sb-tab" data-tab="smart">Regia</button>
+        <button class="sb-tab" data-tab="regia">Regia</button>
+        <button class="sb-tab" data-tab="saved">Salvate</button>
       </div>
       <button id="themeBtn" class="tb-btn" title="Tema"><span class="material-icons-round">palette</span></button>
       <button id="closeSidebar" class="tb-btn" title="Chiudi"><span class="material-icons-round">close</span></button>
@@ -142,33 +139,26 @@
     <section id="tab-lib" class="sb-panel">
       <div class="lib-bar">
         <nav id="crumbs" class="crumbs"></nav>
-        <button id="libPlay" class="sb-icon-btn" title="Riproduci questa cartella">
+        <button id="libAdd" class="sb-icon-btn" title="Aggiungi questa cartella alla regia">
+          <span class="material-icons-round">add</span>
+        </button>
+        <button id="libPlay" class="sb-icon-btn" title="Riproduci solo questa cartella">
           <span class="material-icons-round">play_arrow</span>
         </button>
-        <button id="libMosaic" class="sb-icon-btn" title="Mosaico casuale da questa cartella">
-          <span class="material-icons-round">auto_awesome_mosaic</span>
-        </button>
       </div>
-      <p class="sb-hint">Tocca una cartella per aprirla, un video per riprodurlo &middot; tieni premuto e trascina sul mosaico: al centro di un video per mescolarli, sul bordo o nello spazio vuoto per aggiungerne uno</p>
+      <p class="sb-hint">Tocca una cartella per aprirla, un video per aggiungerlo alla regia &middot; oppure tieni premuto e trascinalo sul palco &middot; &#9654; riproduce solo quello</p>
       <div id="library" class="lib-grid"></div>
     </section>
 
-    <section id="tab-mos" class="sb-panel hidden">
-      <div class="sb-section-h">
-        <span>Mosaici salvati</span>
-        <button id="saveMosaicBtn" class="sb-icon-btn" title="Salva il mosaico attuale">
-          <span class="material-icons-round">add</span>
-        </button>
-      </div>
-      <div id="mosaics"></div>
-    </section>
-
-    <section id="tab-smart" class="sb-panel hidden">
+    <section id="tab-regia" class="sb-panel hidden">
       <div class="sm-scroll">
         <div class="sm-sec">
-          <span class="ed-label">Cartelle</span>
-          <div id="smSources" class="ed-scopes"></div>
-          <p class="sb-hint">Trascina le cartelle dalla Libreria sulla linguetta &laquo;Regia&raquo;, o sul palco mentre la regia è attiva.</p>
+          <div class="sb-section-h rg-head">
+            <span>Clip <span id="rgCount" class="mosaic-count"></span></span>
+            <span id="rgOrigin" class="rg-origin"></span>
+          </div>
+          <div id="rgClips" class="rg-clips"></div>
+          <p class="sb-hint">Trascina i video dalla Libreria sulla linguetta &laquo;Regia&raquo; o sul palco. La presenza dice quanto spesso una clip compare; al massimo resta sempre sullo schermo, e allora puoi guardarla per intero e bloccarla dov'è.</p>
           <button id="smAddOpen" class="btn ghost">Aggiungi la cartella aperta in Libreria</button>
         </div>
         <div class="sm-sec">
@@ -183,61 +173,36 @@
           <button id="smStart" class="btn primary">Avvia la regia</button>
           <button id="smSave" class="btn ghost">Salva</button>
         </div>
-        <div class="sm-sec sm-analysis">
-          <span class="ed-label">Analisi dei video</span>
-          <div class="sm-bar"><div id="smBatchBar"></div></div>
-          <div id="smBatchText" class="sm-line"></div>
-          <div id="smFiles"></div>
-          <div id="smLibText" class="sm-line dim"></div>
-          <span class="ed-label">Velocità</span>
-          <div class="sm-speed">
-            <button data-speed="low">Bassa priorità</button>
-            <button data-speed="high">Massima</button>
-          </div>
-          <div id="smSpeedHint" class="sm-line dim"></div>
-          <div class="sm-actions">
-            <button id="smPause" class="btn ghost">Pausa</button>
-            <button id="smAll" class="btn ghost">Analizza tutta la libreria</button>
-          </div>
-          <p class="sb-hint">Il server guarda ogni video una volta: trova le inquadrature, quanto si muovono, la luce e i colori. La regia usa solo i video già analizzati, e migliora man mano che l'analisi va avanti.</p>
-        </div>
       </div>
+    </section>
+
+    <section id="tab-saved" class="sb-panel hidden">
+      <div class="sb-section-h">
+        <span>Composizioni salvate</span>
+        <button id="saveNewBtn" class="sb-icon-btn" title="Salva la composizione attuale">
+          <span class="material-icons-round">add</span>
+        </button>
+      </div>
+      <div id="saved"></div>
     </section>
   </aside>
 
   <!-- Left-edge strip: swipe from here to pull the drawer open -->
   <div id="edge" aria-hidden="true"></div>
 
-  <!-- Canvas -->
-  <main id="canvas">
-    <div class="grid-stack" id="grid"></div>
-  </main>
-
-  <!-- Regia: the smart mosaic's own stage (js/regia.js) -->
+  <!-- The stage of the regia (js/regia.js) -->
   <div id="smart-stage" class="hidden">
     <div id="smWait" class="sm-wait hidden">
-      <span class="material-icons-round">insights</span>
-      <span id="smWaitText">Analisi dei video in corso…</span>
+      <span class="material-icons-round">add_to_queue</span>
+      <span>Trascina qui i video dalla libreria</span>
+      <button id="smWaitLib" class="btn ghost">Apri la libreria</button>
     </div>
-    <div id="smPill" class="sm-pill hidden"></div>
-    <div id="smStageBar" class="sm-stagebar">
-      <span class="material-icons-round">auto_awesome</span>
-      <span id="smStageTitle" class="row-name"></span>
-      <button id="smEvolve" class="tile-btn" title="Cambia ora"><span class="material-icons-round">skip_next</span></button>
-      <button id="smExit" class="tile-btn" title="Esci dalla regia"><span class="material-icons-round">close</span></button>
-    </div>
-  </div>
-
-  <!-- Where a dragged library entry would land as a new tile -->
-  <div id="drop-slot" class="hidden">
-    <span class="material-icons-round">add_to_queue</span>
-    <span>Nuovo tassello</span>
   </div>
 
   <!-- Text prompt modal (save / rename mosaic) -->
   <div id="prompt-modal" class="modal-wrap hidden">
     <div class="modal">
-      <h4 id="promptTitle">Salva mosaico</h4>
+      <h4 id="promptTitle">Salva</h4>
       <input id="promptInput" type="text" maxlength="60" autocomplete="off" spellcheck="false" />
       <div class="modal-actions">
         <button id="promptCancel" class="btn ghost">Annulla</button>
@@ -246,30 +211,15 @@
     </div>
   </div>
 
-  <!-- Tile editor: scopes, files, cuts, volume -->
+  <!-- Portion editor: the part of a video a clip uses -->
   <div id="edit-modal" class="modal-wrap hidden">
     <div class="ed">
       <header class="ed-h">
-        <span class="material-icons-round">tune</span>
+        <span class="material-icons-round">content_cut</span>
         <h4 id="edTitle"></h4>
         <button id="edClose" class="tb-btn" title="Chiudi"><span class="material-icons-round">close</span></button>
       </header>
       <div class="ed-body">
-        <div class="ed-side">
-          <div class="ed-sec">
-            <span class="ed-label">Nel mix</span>
-            <div id="edScopes" class="ed-scopes"></div>
-          </div>
-          <div class="ed-sec">
-            <span class="ed-label">Volume <span id="edVolLabel"></span></span>
-            <input id="edVolume" type="range" min="0" max="100" step="1" />
-            <button id="edAudioOn" class="btn ghost hidden">Attiva l'audio del mosaico</button>
-          </div>
-          <div class="ed-sec ed-files">
-            <span class="ed-label">Video <span id="edCount"></span></span>
-            <div id="edList" class="ed-list"></div>
-          </div>
-        </div>
         <div class="ed-edit">
           <video id="edVideo" muted playsinline preload="auto" disablepictureinpicture disableremoteplayback></video>
           <div class="ed-bar">
@@ -278,7 +228,7 @@
             <button id="edReset" class="btn ghost" title="Usa tutto il video">Tutto</button>
           </div>
           <p id="edFile" class="ed-file"></p>
-          <p class="sb-hint">Trascina le maniglie per scegliere la parte del video da usare. Togli la spunta a un video per escluderlo.</p>
+          <p class="sb-hint">Trascina le maniglie per scegliere la parte del video da usare: la regia prende le clip solo da lì, e da lì parte quando la guardi per intero.</p>
         </div>
       </div>
     </div>

@@ -1,41 +1,29 @@
 # video-kiosk
 
-A touch-friendly video wall for a physical space. Point it at a directory of videos and
-it plays endless loops of random clips from any folder you pick — or drag videos onto
-the canvas to build a mosaic of up to six players at once.
+A touch-friendly video wall for a physical space. Point it at a directory of videos,
+drag the ones you want onto the stage, and a "regia" (a director) keeps composing them
+into an ever-changing mosaic of up to six videos.
 
 Built for a wall-mounted tablet in an atelier: no configuration screens, no accounts,
 no build step. One Docker container, one folder of videos.
 
 ## Features
 
-- **Random clip loops** — tap the library root, any folder, or a single video to loop
-  random excerpts from it.
-- **Two playback modes per player** — random clips (5s–60s, in 5s steps) or whole videos
-  looped end to end, with a seek bar and play/pause. Configurable independently for every
-  tile in a mosaic.
-- **Mixed players** — drop a second folder (or video) on a player and it mixes clips from
-  both.
-- **Cuts** — drag the two handles on a player's timeline to use only part of the video
-  on screen (loop it, or draw random clips from it). Tap the folder chip of a player to
-  cut every video it can play, with a large preview.
-- **Duplicate** — copy a player with all its folders, settings and cuts in one tap.
-- **Mosaic mode** — long-press an item in the library and drag it onto the canvas to
-  build a split view of up to 6 videos. Drag a player to move it, or onto another to mix
-  them; resize it from any corner and its neighbours make room.
-- **Layout presets** — auto, columns, rows, 2×2 and 3×2 grids. Layouts always fill the
-  whole canvas, and re-flow automatically as you add or remove videos.
-- **Random mosaics** — one tap on a folder builds a mosaic with a random number of
-  players in a random layout, all looping clips from that folder.
-- **Saved mosaics** — name a composition and restore it later, geometry and per-tile
-  settings included. Stored on the server, so every device sees the same list.
-- **Regia (smart mosaic)** — drop folders on the «Regia» tab and let it compose by
-  itself: shots cut where the video cuts, cells that breathe from one to many, vertical
-  clips in vertical cells, phases of calm and movement, colours that belong together. No
-  machine learning: the server analyses every video once with ffmpeg (progress shown in
-  the tab), and a few simple rules do the rest. Save a regia like a mosaic.
-- **Smooth transitions** — every tile double-buffers two `<video>` elements and
-  prefetches the next clip, so changes are instant crossfades with no loading flash.
+- **One mode: the regia** — drag videos or folders from the library onto the stage. The
+  regia plays random clips of them, preloaded so every change is a crossfade, in a
+  layout that breathes from one cell to many and gives vertical clips vertical cells.
+- **Portions** — for each video in the composition, pick the part to use (a big preview
+  with two handles): the regia draws its clips only from there.
+- **Presence** — how often each clip shows up, from 10% of the time to **always**. A clip
+  that is always on screen can be watched **in full**, with its own play/pause and
+  timeline, and **locked** where it is: the regia stops moving it and composes the rest
+  around it.
+- **Compositions** — save what is playing under a name, open it again later, from any
+  device (stored on the server). Mosaics and regie saved by older versions open as
+  compositions: an old mosaic becomes its videos, always on screen, locked where its
+  tiles were.
+- **Smooth transitions** — every cell double-buffers two `<video>` elements and
+  prefetches its next clip, so changes are instant crossfades with no loading flash.
 - **Flat memory usage** — the server streams bytes with HTTP Range support and keeps no
   video cache in memory, so it stays lightweight no matter how long the kiosk runs.
 
@@ -61,7 +49,7 @@ docker compose -f compose-ghcr.yaml up -d
 
 It runs `ghcr.io/jasoc/video-kiosk:latest` (the last release) with three volumes: your
 videos, `proxies` (low-res copies and thumbnails, safe to delete) and `data` (saved
-mosaics and video analyses — keep it). Set `KIOSK_IMAGE` in `.env` to run another tag.
+compositions — keep it). Set `KIOSK_IMAGE` in `.env` to run another tag.
 
 ### Image tags
 
@@ -84,46 +72,43 @@ bind-mounts the repository for live editing.
 | Gesture | Result |
 |---|---|
 | Tap a folder in the library | Opens it (the library is a grid of previews) |
-| Tap a video, or ▶ on a folder | Plays it full-canvas as a loop of random clips |
-| Mosaic icon in the library bar | Builds a random mosaic from the open folder |
-| Drag a player onto another | Mixes them into one |
-| Long-press an item and drag it onto empty space or the edge of a video | Previews and adds a new player there (up to 6) |
-| Long-press an item and drag it onto the middle of a video | Mixes it into that video |
-| Tap a video in the mosaic | Reveals its controls: timeline, clip length, zoom, playback mode, duplicate, skip, remove |
-| Drag the handles on a player's timeline | Restricts that video to the selected part |
-| Tap the chip of a player | Opens its editor: remove folders from the mix, leave videos out, cut, volume |
-| Undo button in the top bar | Takes back the last change (up to 25) |
-| Speaker button in the top bar | Turns sound on for every player in a mosaic |
-| Drag a player's corner (tap it first) | Resizes it; neighbours shrink or grow to fit |
-| Layout button in the top bar | Applies a preset layout |
-| `+` in the Mosaici tab | Saves the current mosaic under a name |
+| Tap a video, or `+` on a folder | Adds it to the regia |
+| Long-press a video or folder and drag it onto the stage or the «Regia» tab | Adds it to the regia |
+| ▶ on a video | Plays only that video, in full, with its controls |
+| ▶ on a folder | Plays only that folder, as random clips |
+| «Regia» tab | The clips with a preview, their presence and options, rhythm, density, volume |
+| Thumbnail or scissors of a video in the «Regia» tab | Chooses the portion of the video to use |
+| Tap a video on the stage | Shows its controls: a player (play/pause, sound, next clip; in full also the timeline and ±10 s) and «In primo piano», always on screen, in full, lock. Tap again to hide them |
+| Drag a video on the stage | Moves it; the others make room and keep playing. It stays there, locked |
+| Drag a corner of a video (tap it first) | Resizes it; it stays there, locked, and the regia composes around it |
+| «In primo piano» on a video | Only that video, full screen, in full and on a loop from where it is; tap again to bring the regia back |
+| Bookmark button in the top bar | Saves the composition (same name: updates it) |
+| Undo button in the top bar | Takes back the last change to the composition (up to 25) |
 
-A single video always plays with sound. A mosaic is muted unless you turn mosaic audio
-on; each player then has its own volume (in its editor).
+All videos play at the regia's volume.
 
 ## Configuration
 
 | Variable | Default | Meaning |
 |---|---|---|
 | `VIDEOS_DIR` | `/app/videos` | Where the container looks for videos |
-| `DATA_DIR` | `/app/data` | Where saved mosaics are written, one JSON file each |
+| `DATA_DIR` | `/app/data` | Where saved compositions are written, one JSON file each |
 | `PORT` | `8080` | Host port published by compose |
 
-Saved mosaics are shared by every device. Mosaics saved by older versions in a browser's
-`localStorage` are moved to the server automatically the first time that browser opens
-the new version.
+Saved compositions are shared by every device.
 
 The app never modifies the video library: organise your files outside of it.
 
 ## Architecture
 
 - **Backend** — Flask. Serves the folder tree, streams video files with Range support,
-  returns random clip descriptors, stores saved mosaics as JSON files, builds low-res
-  proxies and thumbnails, and analyses videos for the regia — all ffmpeg work runs in
-  the background or is cached on disk. Caches only metadata in memory, never video
+  returns random clip descriptors, stores saved compositions as JSON files, builds
+  low-res proxies and thumbnails — all ffmpeg work runs in the background or is cached
+  on disk. Caches only metadata in memory, never video
   bytes.
-- **Frontend** — vanilla HTML/CSS/JS (`static/`). GridStack lays the mosaic out; moving,
-  resizing and everything else is hand-rolled. One file per concern under
+- **Frontend** — vanilla HTML/CSS/JS (`static/`), plus the
+  headless player controls of [Video.js 10](https://videojs.org) (Apache-2.0), committed
+  in `static/vendor/`. One file per concern under
   `static/js/` and `static/css/`, loaded in order by `index.html` (no bundler).
 - **Image** — `python:3.12-alpine` plus `ffmpeg`.
 

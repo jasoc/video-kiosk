@@ -58,6 +58,8 @@ video-player { display: contents; }
 .cp-btn:active { background: var(--panel-3); }
 .cp-actions .cp-btn { color: var(--text-2); }
 .cp-actions .cp-btn .material-icons-round { font-size: 21px; }
+.cp-btn svg { width: 24px; height: 24px; }
+.sm-cell.small .cp-btn svg { width: 21px; height: 21px; }
 .cp-actions .cp-btn.on { color: var(--accent); }
 
 /* ±10 s and the timeline only for a video in full, "next" only for clips */

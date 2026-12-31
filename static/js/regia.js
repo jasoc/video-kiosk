@@ -498,9 +498,10 @@ const Regia = (() => {
         (file && file !== c.scope ? ` <small>${escapeHtml(file.split("/").pop())}</small>` : "") + "</span>";
       this.el.classList.toggle("is-full", full);
       p.setRange(isFile(c.scope) ? c.range : null, this.clip?.dur);
-      const star = cellBtn(solo === this ? "close_fullscreen" : "open_in_full", solo === this ? "Torna alla regia"
+      const star = cellBtn("", solo === this ? "Torna alla regia"
                                                                 : "In primo piano: solo questo, per intero",
                            () => highlight(this));
+      star.innerHTML = '<svg aria-hidden="true"><use href="#solo"/></svg>';
       star.classList.toggle("on", solo === this);
       const file1 = isFile(c.scope), items = [
         { icon: "all_inclusive", label: "Sempre sullo schermo", on: !!this.pinned,

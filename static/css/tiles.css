@@ -1,20 +1,18 @@
 /* ============ CELL CONTROLS ============ */
 /* The bands and buttons a cell of the regia shows when tapped (its player
    is in player.css), and the timeline of the portion editor. */
-/* a solid band at the bottom: title, timeline, controls */
+/* the two floating plates of a cell: a label on top, the bar at the bottom */
 .tile-overlay {
   position: absolute;
-  inset: auto 0 0 0;
   z-index: 20;
   display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 8px;
+  align-items: center;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-md);
   background: var(--scrim);
   opacity: 0;
-  transform: translateY(10px);
   pointer-events: none;
-  transition: opacity 0.18s, transform 0.3s cubic-bezier(0.2, 0.9, 0.3, 1.15);
+  transition: opacity 0.18s, transform 0.3s cubic-bezier(0.2, 0.9, 0.3, 1);
 }
 .tile-overlay.visible { opacity: 1; transform: none; pointer-events: auto; }
 
@@ -26,8 +24,6 @@
   font-size: 13px;
   color: var(--text);
 }
-
-.tile-bar { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; justify-content: space-between; }
 
 .tile-btn {
   flex: none;
@@ -91,44 +87,13 @@
   white-space: nowrap;
 }
 
-/* --- the cell's two bands: what plays on top, player + actions below --- */
-.tile-overlay.cell-top {
-  inset: 0 0 auto 0;
-  flex-direction: row;
-  align-items: center;
-  gap: 8px;
-  padding: 10px 12px;
-  transform: translateY(-10px);
-}
-.tile-overlay.cell-top.visible { transform: none; }
-.cell-top .material-icons-round { flex: none; font-size: 18px; color: var(--accent); }
-.cell-top .tile-file { font-size: 14px; font-weight: 600; }
-.tile-file small { margin-left: 6px; font-size: 12px; font-weight: 400; color: var(--text-2); }
-.cell-bottom { gap: 4px; padding: 6px 10px 10px; }
-.cell-group { display: flex; align-items: center; gap: 4px; }
-.cell-group.actions { margin-left: auto; }
-/* icon buttons: no box until pressed or on */
-.tile-btn.cell-btn {
-  width: var(--hit);
-  height: var(--hit);
-  border-color: transparent;
-  background: none;
-}
-.tile-btn.cell-btn .material-icons-round { font-size: 26px; }
-.tile-btn.cell-btn:hover, .tile-btn.cell-btn:active { background: var(--panel-3); }
-.tile-btn.cell-btn.on { color: var(--accent); border-color: var(--accent); background: var(--accent-dim); }
-/* small cells: smaller controls, so they still fit */
-.sm-cell.small .tile-btn.cell-btn { width: 40px; height: 40px; }
-.sm-cell.small .tile-btn.cell-btn .material-icons-round { font-size: 22px; }
-.sm-cell.small .cell-bottom { padding: 4px 6px 6px; }
-
 /* --- resize corners: every cell, with its controls (not in a solo) --- */
 .sm-cell .tile-resize {
   position: absolute;
   z-index: 30;
   display: none;
-  width: 48px;
-  height: 48px;
+  width: 44px;
+  height: 44px;
   touch-action: none;
 }
 .sm-cell.ui > .tile-resize { display: block; }
@@ -136,22 +101,18 @@
 .tile-resize::after {
   content: "";
   position: absolute;
-  width: 18px;
-  height: 18px;
-  border: 0 solid var(--accent);
+  width: 16px;
+  height: 16px;
+  border: 0 solid var(--text);
 }
 .tile-resize.nw { left: 0; top: 0; cursor: nw-resize; }
 .tile-resize.ne { right: 0; top: 0; cursor: ne-resize; }
 .tile-resize.sw { left: 0; bottom: 0; cursor: sw-resize; }
 .tile-resize.se { right: 0; bottom: 0; cursor: se-resize; }
-.tile-resize.nw::after { left: 8px; top: 8px; border-left-width: 4px; border-top-width: 4px; }
-.tile-resize.ne::after { right: 8px; top: 8px; border-right-width: 4px; border-top-width: 4px; }
-.tile-resize.sw::after { left: 8px; bottom: 8px; border-left-width: 4px; border-bottom-width: 4px; }
-.tile-resize.se::after { right: 8px; bottom: 8px; border-right-width: 4px; border-bottom-width: 4px; }
-/* the bands make room for the corners */
-.sm-cell .cell-top { padding-left: 52px; padding-right: 52px; }
-.sm-cell .cell-bottom .tile-bar { padding: 0 40px; }
-.sm-cell.small .cell-bottom .tile-bar { padding: 0 30px; }
+.tile-resize.nw::after { left: 6px; top: 6px; border-left-width: 2px; border-top-width: 2px; }
+.tile-resize.ne::after { right: 6px; top: 6px; border-right-width: 2px; border-top-width: 2px; }
+.tile-resize.sw::after { left: 6px; bottom: 6px; border-left-width: 2px; border-bottom-width: 2px; }
+.tile-resize.se::after { right: 6px; bottom: 6px; border-right-width: 2px; border-bottom-width: 2px; }
 /* while resized it follows the finger, on top of the others */
 .sm-cell.resizing { transition: none; z-index: 5; outline: 2px solid var(--accent); outline-offset: -2px; }
 /* moved by hand: under the finger, over the others making room for it */

@@ -223,7 +223,4 @@
   transform: translateX(calc(-100% - 20px));
 }
 :root[data-theme="vetro"] #sidebar.open { transform: none; }
-:root[data-theme="vetro"] .tile-overlay {
-  inset: auto 8px 8px 8px;
-  border-radius: var(--r-lg);
-}
+:root[data-theme="vetro"] .tile-overlay { border-color: transparent; }

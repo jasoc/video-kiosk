@@ -1,11 +1,11 @@
 /* ============ MOTION ============ */
 /* Short and physical: things press, rise and settle. All of it goes away
    for people who asked their system for reduced motion. */
-.tb-btn, .tile-btn, .tile-pill, .btn, .sb-tab, .dur-opt, .pop-item, .theme-opt,
+.tb-btn, .tile-btn, .cp-btn, .tile-pill, .btn, .sb-tab, .dur-opt, .pop-item, .theme-opt,
 .tile-scope, .crumb, .sb-icon-btn, .tree-action, .sm-speed button {
   transition: transform 0.14s cubic-bezier(0.2, 0.9, 0.3, 1.2), background-color 0.15s, color 0.15s;
 }
-.tb-btn:active, .tile-btn:active, .tile-pill:active, .btn:active, .sb-tab:active,
+.tb-btn:active, .tile-btn:active, .cp-btn:active, .tile-pill:active, .btn:active, .sb-tab:active,
 .dur-opt:active, .pop-item:active, .theme-opt:active, .tile-scope:active, .crumb:active,
 .sb-icon-btn:active, .tree-action:active, .sm-speed button:active { transform: scale(0.93); }
 .lib-card, .mosaic-row, .ed-row { transition: transform 0.14s ease, background-color 0.15s; }

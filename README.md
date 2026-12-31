@@ -78,7 +78,8 @@ bind-mounts the repository for live editing.
 | ▶ on a folder | Plays only that folder, as random clips |
 | «Regia» tab | The clips with a preview, their presence and options, rhythm, density, volume |
 | Thumbnail or scissors of a video in the «Regia» tab | Chooses the portion of the video to use |
-| Tap a video on the stage | Shows its controls: a player (play/pause, sound, next clip; in full also the timeline and ±10 s) and «In primo piano», always on screen, in full, lock. Tap again to hide them |
+| Tap a video on the stage | Shows its controls: a player (play/pause, sound, next clip; in full also the timeline and ±10 s), «In primo piano», and a menu: always on screen, in full, locked, portion, volume. Tap again to hide them |
+| Double tap on the left or right side of a video in full | Jumps 10 seconds back or forward |
 | Drag a video on the stage | Moves it; the others make room and keep playing. It stays there, locked |
 | Drag a corner of a video (tap it first) | Resizes it; it stays there, locked, and the regia composes around it |
 | «In primo piano» on a video | Only that video, full screen, in full and on a loop from where it is; tap again to bring the regia back |

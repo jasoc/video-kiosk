@@ -409,7 +409,8 @@ const Regia = (() => {
         width: rect.w + "px", height: rect.h + "px",
       });
       this.el.classList.toggle("small", rect.w < 420 || rect.h < 280);
-      this.el.classList.toggle("tiny", rect.w < 260 || rect.h < 200);
+      this.el.classList.toggle("tiny", rect.w < 300 || rect.h < 200);
+      this.el.classList.toggle("wide", rect.w >= 900);
       this.fit();
     }
 
@@ -490,23 +491,27 @@ const Regia = (() => {
         (file && file !== c.scope ? ` <small>${escapeHtml(file.split("/").pop())}</small>` : "") + "</span>";
       this.el.classList.toggle("is-full", full);
       p.setRange(isFile(c.scope) ? c.range : null, this.clip?.dur);
-      const on = (b, v) => { b.classList.toggle("on", !!v); return b; };
-      const btns = [];
-      if (full && isFile(c.scope))
-        btns.push(on(cellBtn("content_cut", "Scegli la porzione", () => openEditor(c.id)), c.range));
-      btns.push(on(cellBtn("center_focus_strong", solo === this ? "Torna alla regia"
+      const star = cellBtn("center_focus_strong", solo === this ? "Torna alla regia"
                                                                 : "In primo piano: solo questo, per intero",
-                           () => highlight(this)), solo === this));
-      btns.push(on(cellBtn("all_inclusive", this.pinned ? "Non tenerlo più sempre sullo schermo"
-                                                        : "Tienilo sempre sullo schermo",
-                           () => setAlways(this, !this.pinned)), this.pinned));
-      if (this.pinned) {
-        btns.push(on(cellBtn("smart_display", c.full ? "Torna alle clip a caso" : "Guarda per intero",
-          () => update(c.id, { full: !c.full }, c.full ? "Clip a caso" : "Per intero")), c.full));
-        btns.push(on(cellBtn(c.lock ? "lock" : "lock_open", c.lock ? "Sblocca" : "Blocca qui",
-          () => toggleLock(c.id)), c.lock));
-      }
-      p.actions.replaceChildren(...btns);
+                           () => highlight(this));
+      star.classList.toggle("on", solo === this);
+      const file1 = isFile(c.scope), items = [
+        { icon: "all_inclusive", label: "Sempre sullo schermo", on: !!this.pinned,
+          tap: () => setAlways(this, !this.pinned) },
+        { icon: "smart_display", label: "Per intero", on: full, tap: () => setFull(this, !this.full) },
+      ];
+      if (solo !== this)
+        items.push({ icon: "lock", label: "Bloccato qui", on: !!c.lock, tap: () => lockCell(this) });
+      if (file1)
+        items.push({ icon: "content_cut", label: "Porzione",
+                     value: c.range ? `${fmtTime(c.range[0])} – ${fmtTime(c.range[1])}` : "Tutto il video",
+                     tap: () => { p.openMenu(false); openEditor(c.id); } });
+      items.push({ icon: "volume_up", label: "Volume", volume: this.volume ?? cfg.volume, tap: v => {
+        this.volume = this.front.volume = v;
+        this.silenced = this.front.muted = v === 0;
+      } });
+      p.setMenu(items);
+      p.actions.replaceChildren(star);
     }
 
     get uiShown() { return this.el.classList.contains("ui"); }
@@ -521,7 +526,7 @@ const Regia = (() => {
     poke() {
       this.showUi(true);
       const hide = () => {
-        if (this.player.dragging || this.sizing || this.held) this.overlayT = setTimeout(hide, 1000);
+        if (this.player.dragging || this.player.menuOpen || this.sizing || this.held) this.overlayT = setTimeout(hide, 1000);
         else this.showUi(false);
       };
       this.overlayT = setTimeout(hide, OVERLAY_MS);
@@ -531,7 +536,7 @@ const Regia = (() => {
     // as it goes (arrange()), all of them still playing, and `slot` shows
     // where it would land. On release it stays there, locked.
     movable() {
-      let g = null, dragged = false, timer = null;
+      let g = null, dragged = false, timer = null, lastTap = 0;
       const el = this.el;
       const preview = () => {
         timer = null;
@@ -587,8 +592,18 @@ const Regia = (() => {
       };
       el.addEventListener("pointerup", end);
       el.addEventListener("pointercancel", end);
-      el.addEventListener("click", () => {
+      el.addEventListener("click", e => {
         if (dragged) { dragged = false; return; }
+        if (Date.now() - (this.player.closedAt || 0) < 500) return;   // that tap closed the menu
+        // Twice on a side of a video in full: 10 s back or forward.
+        const b = el.getBoundingClientRect(), at = (e.clientX - b.left) / b.width;
+        const twice = Date.now() - lastTap < 320;
+        lastTap = Date.now();
+        if (twice && this.full && Math.abs(at - 0.5) > 0.17) {
+          this.player.seek(at < 0.5 ? -10 : 10);
+          this.poke();
+          return;
+        }
         if (this.uiShown) this.showUi(false); else this.poke();
       });
     }
@@ -837,7 +852,7 @@ const Regia = (() => {
   // Add a cell: for the "always" clip `pin`, or a floating one (playing
   // `prefer` first, if given).
   async function grow(pin = null, prefer = null) {
-    if (!active) return;
+    if (!active || solo) return;
     const ep = epoch;
     const cell = new Cell(pin ? pin.id : null);
     try {
@@ -854,7 +869,9 @@ const Regia = (() => {
         if (!plan || (!pin && cells.size && plan.cost - cost(L) > 8)) throw new Error("no room");
       }
       const el = await cell.load(clip);
-      if (!active || ep !== epoch || !clipById(src.id)) throw new Error("stopped");
+      // The stage may have changed while it was loading: «in primo piano»
+      // wants no other cell.
+      if (!active || solo || ep !== epoch || !clipById(src.id)) throw new Error("stopped");
       if (el.videoWidth) clip.aspect = cell.pending = aspectOf(clip.file, el.videoWidth, el.videoHeight);
       cells.add(cell);
       if (locked) {
@@ -1058,6 +1075,7 @@ const Regia = (() => {
     if (!active || paused || !cfg.clips.length || solo || [...cells].some(c => c.sizing)) return;
     beat++;
     await ensurePinned();
+    if (!active || solo) return;
     const want = targetCount();
     if (cells.size < want) await grow();
     else if (cells.size > want) shrink();
@@ -1176,9 +1194,29 @@ const Regia = (() => {
     changed();
   }
 
+  // Whole files or random clips, going on from where it is. In full means
+  // always on screen too.
+  function setFull(cell, on) {
+    const c = claim(cell, on ? "Per intero" : "Clip a caso");
+    if (!c) return;
+    c.full = on;
+    changed();
+  }
+
+  // Locked where it is now (and so always on screen), or free again.
+  function lockCell(cell) {
+    const now = rects(L).find(x => x.cell === cell), { W, H } = stageSize();
+    if (cell.source?.lock) { toggleLock(cell.source.id); return; }
+    const c = now && claim(cell, "Blocca");
+    if (!c) return;
+    c.lock = { x: now.r.x / W, y: now.r.y / H, w: now.r.w / W, h: now.r.h / H };
+    changed();
+  }
+
   function toggleLock(id) {
     const c = clipById(id), cell = pinnedCell(id);
     if (!c || !always(c)) return;
+    if (!c.lock && solo) { toast("Torna alla regia per bloccarlo"); return; }
     if (!c.lock) {
       const e = cell && rects(L).find(x => x.cell === cell);
       if (!e) { toast("Aspetta che sia sullo schermo per bloccarlo"); return; }
@@ -1267,7 +1305,11 @@ const Regia = (() => {
     renderPanel();
     if (!active) return;
     cell?.renderOverlay();
-    serial(async () => { relayoutLocks(); await ensurePinned(); });
+    serial(async () => {
+      if (solo || !active) return;       // already in another solo
+      relayoutLocks();
+      await ensurePinned();
+    });
     tick();
   }
 

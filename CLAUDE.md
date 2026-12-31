@@ -257,7 +257,7 @@ floating one) the cell gets a copy, otherwise pinning a folder would empty the s
 **«In primo piano»** (`highlight()`): the file the cell is playing becomes a clip always
 on screen and in full, from where it is (`sharpen()` swaps the proxy for the original),
 and stays so afterwards; density to 1 and only that cell, over the whole
-stage (locks wait; `step()` does nothing; a floating cell keeps drawing clips of its
+stage (locks wait; a cell that was loading is dropped by `grow()`; `step()` does nothing; a floating cell keeps drawing clips of its
 own clip). The same button again restores the density it had; touching the density or
 adding a clip also ends it. A solo is a moment, not a setting: `snapshot()` (saving,
 undo) records the density from before.
@@ -295,9 +295,12 @@ cells a decision is a few thousand `cost()` calls — milliseconds.
 ### 4.3 The player, portions and the portion editor
 
 `CellPlayer` is the player of every cell, a `<video-player>` of Video.js 10 with its
-headless `media-*` elements: play in the centre with ±10 s (in full) or next (random
-clips); at the bottom the timeline (in full), mute, volume, clock and the cell's actions.
-They have no look of their own: state comes out as `data-*` attributes and
+headless `media-*` elements, in one floating bar: play, ±10 s (in full) or next (random
+clips), sound, the timeline with its times (in full), «in primo piano» and «Altro». The
+rest is in the menu behind «Altro» (`setMenu()`: rows with a label and a switch, a value
+or a slider): always on screen, in full, locked, portion, volume. New actions go in the
+menu, not in the bar. The menu lives in `#smart-stage`, so a tiny cell doesn't clip it.
+A double tap on a side of a video in full jumps 10 s. They have no look of their own: state comes out as `data-*` attributes and
 `--media-slider-*` properties, styled in `player.css`. The `<video>` elements are **not**
 inside the player: `follow(video)` (called by `Cell.show()`) hands it the front one
 through `VJS.attach()`. `attach()` uses the library's internal media context, so check
@@ -465,10 +468,11 @@ on; tile controls shrink to 48 px. Tablet and desktop are untouched.
 
 Conventions to preserve:
 
-- Touch targets are `--hit` (44 px) — this runs on a tablet, driven by fingers. Controls
-  *inside cells* are bigger, `--tile-hit` (56 px; `--hit` in small cells); the cell
-  controls stay up 4.5 s.
-- Cell controls sit on a solid scrim band (`--scrim`) and wrap on narrow cells.
+- Touch targets are `--hit` (44 px), icons in them 21–32 px: comfortable for a finger,
+  never oversized (the owner rejected big buttons and big circles over the video). The
+  cell controls stay up 4.5 s, longer while the menu is open.
+- Cell controls sit on floating plates (`.tile-overlay`, `--scrim`); the bar puts the
+  timeline on a row of its own unless the cell is `.wide`.
 - Dark only. There is no light theme and none is wanted.
 
 ---

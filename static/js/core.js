@@ -86,10 +86,10 @@ function tileBtn(icon, title, onTap) {
   return b;
 }
 
-// A control of a cell: icon button, `on` when it is active.
-function cellBtn(icon, title, onTap, extra = "") {
+// A control of a cell's player: icon button, `on` when it is active.
+function cellBtn(icon, title, onTap) {
   const b = tileBtn(icon, title, onTap);
-  b.className = "tile-btn cell-btn " + extra;
+  b.className = "cp-btn";
   return b;
 }
 

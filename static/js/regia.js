@@ -7,7 +7,8 @@
 //   - range: [from, to] seconds, the portion of a file to use (files only);
 //   - prominence: 0.1..1, how much of the time the clip should be on
 //     screen. 1 = always: the clip gets a cell of its own that never goes
-//     away;
+//     away. It says nothing about the others: the stage still fills up to
+//     the density, with more random clips of the same one if need be;
 //   - full (always clips only): the cell plays the whole file (or its
 //     portion) on a loop, with its own controls, instead of random clips;
 //   - lock (always clips only): {x, y, w, h} in stage fractions, where the
@@ -66,6 +67,10 @@ const Regia = (() => {
   const clipById = id => cfg.clips.find(c => c.id === id) || null;
   const always = c => c.prominence >= 1;
   const floating = () => cfg.clips.filter(c => !always(c));
+  // Clips the floating cells can draw from: all but those in full, which
+  // live only in their own cell.
+  const feeds = c => !(always(c) && c.full);
+  const feeders = () => cfg.clips.filter(feeds);
   const pinnedCell = id => [...cells].find(x => x.pinned === id) || null;
   const rangeKey = c => JSON.stringify(c.range);
 
@@ -133,9 +138,11 @@ const Regia = (() => {
   // possible, with a little randomness.
   function pickSource(cell) {
     let best = null, bestScore = -Infinity;
-    for (const c of floating()) {
+    for (const c of feeders()) {
       const shown = [...cells].filter(x => x !== cell && x.clip?.source === c.id).length;
-      const score = c.prominence - (presence.get(c.id) || 0) - 0.6 * shown + Math.random() * 0.25;
+      const score = c.prominence - (presence.get(c.id) || 0) - 0.6 * shown + Math.random() * 0.25
+                    // a second copy of a file that is always there: last resort
+                    - (always(c) && isFile(c.scope) ? 0.6 : 0);
       if (score > bestScore) { bestScore = score; best = c; }
     }
     return best;
@@ -310,8 +317,8 @@ const Regia = (() => {
       const pref = this.prefer && clipById(this.prefer);
       this.prefer = null;
       const own = solo === this && this.clip && clipById(this.clip.source);
-      const c = this.pinned ? clipById(this.pinned) : own && !always(own) ? own
-              : pref && !always(pref) ? pref : pickSource(this);
+      const c = this.pinned ? clipById(this.pinned) : own && feeds(own) ? own
+              : pref && feeds(pref) ? pref : pickSource(this);
       if (!c) return Promise.resolve(null);
       const r = this.rect;
       return fetchClip(c, { full: !!this.pinned && c.full, cell: this,
@@ -322,7 +329,7 @@ const Regia = (() => {
     fits(clip) {
       const c = clipById(clip.source);
       if (!c || clip.rangeKey !== rangeKey(c)) return false;
-      if (this.pinned ? clip.source !== this.pinned || clip.full !== c.full : always(c)) return false;
+      if (this.pinned ? clip.source !== this.pinned || clip.full !== c.full : !feeds(c)) return false;
       const r = this.rect;
       return clip.full || clip.keep || !r || !standsOut(r, cells.size) || !clash(r.w / r.h, clip.aspect);
     }
@@ -337,7 +344,7 @@ const Regia = (() => {
         const clip = await this.pick().catch(() => null);
         if (gen !== this.gen) return;
         if (!clip) {
-          if (!this.pinned && !floating().length) serial(() => dropCell(this));
+          if (!this.pinned && !feeders().length) serial(() => dropCell(this));
           else this.timer = setTimeout(() => this.advance(), 3000);
           return;
         }
@@ -491,7 +498,7 @@ const Regia = (() => {
         (file && file !== c.scope ? ` <small>${escapeHtml(file.split("/").pop())}</small>` : "") + "</span>";
       this.el.classList.toggle("is-full", full);
       p.setRange(isFile(c.scope) ? c.range : null, this.clip?.dur);
-      const star = cellBtn("center_focus_strong", solo === this ? "Torna alla regia"
+      const star = cellBtn(solo === this ? "close_fullscreen" : "open_in_full", solo === this ? "Torna alla regia"
                                                                 : "In primo piano: solo questo, per intero",
                            () => highlight(this));
       star.classList.toggle("on", solo === this);
@@ -840,8 +847,8 @@ const Regia = (() => {
   // stage up to the density and back, each level held for two moves.
   function targetCount() {
     const pinned = cfg.clips.filter(always).length;
-    if (!floating().length) return pinned;
-    const lo = Math.min(MAX_CELLS, Math.max(pinned + 1, L.fixed.length + L.regions.length));
+    if (!feeders().length || (L.fixed.length && !L.regions.length)) return pinned;
+    const lo = Math.min(MAX_CELLS, Math.max(pinned + (floating().length ? 1 : 0), L.fixed.length + L.regions.length));
     const hi = Math.max(cfg.density, lo);
     const up = [];
     for (let k = lo; k <= hi; k++) up.push(k);
@@ -988,7 +995,7 @@ const Regia = (() => {
         if (!cell.loading && !cell.clip?.loopable) cell.prefetch();
       }
       if (cell.clip && !cell.fits(cell.clip)) {
-        if (!cell.pinned && !floating().length) { dropCell(cell); continue; }
+        if (!cell.pinned && !feeders().length) { dropCell(cell); continue; }
         cell.advance();
       }
       cell.fit();
@@ -1010,7 +1017,7 @@ const Regia = (() => {
 
   // The density moved: one cell more now, or the extra ones leave now.
   async function fitDensity() {
-    if (!active || solo || !floating().length) return;
+    if (!active || solo || !feeders().length) return;
     const pinned = cfg.clips.filter(always).length;
     const hi = Math.max(cfg.density, pinned);
     for (let n = cells.size; cells.size > hi && n > 0; n--) shrink();
@@ -1082,7 +1089,7 @@ const Regia = (() => {
     else if (!settle()) {
       // With clips coming and going the stage already changes; with only
       // clips that are always on screen, the cells themselves must move.
-      const still = !floating().length, r = Math.random();
+      const still = !feeders().length, r = Math.random();
       if (r < (still ? 0.35 : 0.1) && rearrange()) return;
       if (r < (still ? 0.7 : 0.2) && swap()) return;
       if (Math.random() < 0.5 && nudge()) return;
@@ -1143,24 +1150,30 @@ const Regia = (() => {
   }
 
   // A clip of its own, always on screen, for `cell` (undoable as `label`):
-  // the one it plays, or a copy of it when other cells live on that clip
-  // too (a folder pinned here must go on feeding them). `file`: just the
-  // file it is playing. Returns null when too many are always on screen.
-  function claim(cell, label, file = false) {
+  // the one it plays, or a copy of it when that one already has its cell.
+  // `full`: it is about to play in full, so it stops feeding the other
+  // cells; if they need it, the copy goes in full and the clip stays.
+  // `file`: just the file it is playing. Returns null when too many are
+  // always on screen.
+  function claim(cell, label, { full = false, file = false } = {}) {
     const c = cell.source;
     if (!c) return null;
     const single = file && !isFile(c.scope) && cell.clip;
-    if (cell.pinned && !single) { remember(label); return c; }
-    if (cfg.clips.filter(always).length >= MAX_CELLS) {
+    const owner = always(c) && pinnedCell(c.id);
+    const needed = full && !c.full && (feeders().every(x => x === c) ||
+                   [...cells].some(x => x !== cell && x.clip?.source === c.id));
+    const copy = single || needed || (owner && owner !== cell);
+    if (cell.pinned && !copy) { remember(label); return c; }
+    if ((copy || !always(c)) && cfg.clips.filter(always).length >= MAX_CELLS) {
       toast(`Al massimo ${MAX_CELLS} video sempre sullo schermo`);
       return null;
     }
     remember(label);
-    const shared = floating().every(x => x === c) ||
-                   [...cells].some(x => x !== cell && !x.pinned && x.clip?.source === c.id);
     let own = c;
-    if (single || shared) {
-      own = cleanClip({ scope: single ? cell.clip.file : c.scope, range: single ? null : c.range, prominence: 1 });
+    if (copy) {
+      own = cleanClip({ scope: single ? cell.clip.file : c.scope, range: single ? null : c.range,
+                        prominence: 1, lock: cell.pinned ? c.lock : null });
+      if (cell.pinned) c.lock = null;    // the place is this cell's
       cfg.clips.push(own);
     }
     own.prominence = 1;
@@ -1181,7 +1194,7 @@ const Regia = (() => {
     else {
       remember("Non più sempre");
       // A copy made by claim() goes back into the clip it came from.
-      const twin = cfg.clips.find(x => !always(x) && x.scope === c.scope && rangeKey(x) === rangeKey(c));
+      const twin = cfg.clips.find(x => x !== c && feeds(x) && x.scope === c.scope && rangeKey(x) === rangeKey(c));
       if (twin) {
         cfg.clips = cfg.clips.filter(x => x !== c);
         cell.pinned = null;
@@ -1197,7 +1210,7 @@ const Regia = (() => {
   // Whole files or random clips, going on from where it is. In full means
   // always on screen too.
   function setFull(cell, on) {
-    const c = claim(cell, on ? "Per intero" : "Clip a caso");
+    const c = claim(cell, on ? "Per intero" : "Clip a caso", { full: on });
     if (!c) return;
     c.full = on;
     changed();
@@ -1279,7 +1292,7 @@ const Regia = (() => {
   function highlight(cell) {
     if (solo === cell) { endSolo(true); return; }
     if (!cell.clip) return;
-    const c = claim(cell, "In primo piano", true);
+    const c = claim(cell, "In primo piano", { full: true, file: true });
     if (!c) return;
     c.full = true;
     solo = cell;

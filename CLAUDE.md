@@ -186,7 +186,9 @@ the saved composition it came from, `origin`):
 - `scope`: `""` (the whole library), a folder or a file.
 - `range`: `[from, to]` seconds, the **portion** of a file (files only; `null` = all).
 - `prominence`: 0.1…1, how much of the time the clip should be on screen. **1 = always**:
-  the clip gets a cell of its own (`cell.pinned`), which never leaves.
+  the clip gets a cell of its own (`cell.pinned`), which never leaves. It never limits
+  the stage to that cell (that is «In primo piano»): unless it is in full, the clip also
+  feeds the floating cells (`feeders()`), up to the density.
 - `full` (always clips only): the cell plays the whole file (or its portion) on a loop,
   contained not cropped, with a timeline in its player. A folder in full plays whole files one after another.
 - `lock` (always clips only): `{x, y, w, h}` in stage fractions. The director never
@@ -249,9 +251,9 @@ never overlapping a locked cell; on release `settleEdges()` closes any gap under
 `SNAP_GAP` to a wall, and `resizeTo()` makes its clip always on screen and locked at
 that rect. Everything else is re-laid out around it (`relayoutLocks()`).
 
-**Always, from a cell** (`claim()`): moving, resizing, «sempre» and «in primo piano» all
-need a clip of the cell's own. If other cells live on the same clip (or it is the only
-floating one) the cell gets a copy, otherwise pinning a folder would empty the stage;
+**Always, from a cell** (`claim()`): moving, resizing, «sempre», «per intero» and «in
+primo piano» all need a clip of the cell's own. The cell gets a copy when the clip
+already has its cell, or when it goes in full while the others still need it;
 `setAlways(cell, false)` merges the copy back.
 
 **«In primo piano»** (`highlight()`): the file the cell is playing becomes a clip always
@@ -269,7 +271,7 @@ stage and the density (`targetCount()`), one change per move: `grow()`, `shrink(
 (floating cells only; a clip above its prominence goes first), `settle()` (re-plan),
 `nudge()` a split, `swap()` two cells, `rearrange()` the unlocked cells into a
 new good arrangement (judged with `cost(L, loose)`, without continuity, and only if they
-really travel), or refresh one cell. With only "always" clips the count never changes,
+really travel), or refresh one cell. With only clips in full the count never changes,
 so swaps and rearrangements are much more likely: unlocked cells keep moving, locked
 ones never do. `add()` shows the new clip at once (new cell,
 or `cell.prefer` on an existing one). `epoch` makes in-flight grows of a replaced

@@ -14,7 +14,8 @@ no build step. One Docker container, one folder of videos.
   layout that breathes from one cell to many and gives vertical clips vertical cells.
 - **Portions** — for each video in the composition, pick the part to use (a big preview
   with two handles): the regia draws its clips only from there.
-- **Presence** — how often each clip shows up, from 10% of the time to **always**. A clip
+- **Presence** — how often each clip shows up, from 10% of the time to **always**, which gives it
+  a fixed place next to the others. A clip
   that is always on screen can be watched **in full**, with its own play/pause and
   timeline, and **locked** where it is: the regia stops moving it and composes the rest
   around it.
